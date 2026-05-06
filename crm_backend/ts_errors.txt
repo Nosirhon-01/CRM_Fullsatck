@@ -1,0 +1,4 @@
+src/modules/attendance/attendance.service.ts(71,24): error TS2339: Property 'includes' does not exist on type 'string | number | boolean | JsonObject | JsonArray'.
+  Property 'includes' does not exist on type 'number'.
+src/modules/groups/groups.service.ts(111,13): error TS2353: Object literal may only specify known properties, and 'status' does not exist in type 'RoomWhereInput'.
+src/modules/rooms/rooms.service.ts(12,20): error TS2353: Object literal may only specify known properties, and 'status' does not exist in type 'RoomWhereInput'.
