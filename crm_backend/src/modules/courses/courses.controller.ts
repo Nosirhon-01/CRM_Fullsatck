@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Query, UseGuards } from '@nestjs/common';
 import { CoursesService } from './courses.service';
 import { ApiBearerAuth, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { CourseLevel, Role } from '@prisma/client';
@@ -34,5 +34,15 @@ export class CoursesController {
             // @Query("level") level : GetCoursesDto
         ){
             return this.courseService.createCourse(payload)
+        }
+
+        @ApiOperation({
+            summary:`${Role.SUPERADMIN}, ${Role.ADMIN}`
+        })
+        @UseGuards(AuthGuard,RolesGuard)
+        @Roles(Role.SUPERADMIN, Role.ADMIN)
+        @Delete(':id')
+        deleteCourse(@Param('id', ParseIntPipe) id: number) {
+            return this.courseService.deleteCourse(id);
         }
 }

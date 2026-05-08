@@ -1,4 +1,4 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/core/database/prisma.service';
 import { CreateTeacherDto } from './dto/create.dto';
 import * as bcrypt from "bcrypt"
@@ -64,5 +64,28 @@ export class TeachersService {
             success:true,
             message:"Teacher created"
         }
+    }
+
+    async deleteTeacher(id: number) {
+        const existTeacher = await this.prisma.teacher.findUnique({
+            where: { id }
+        });
+
+        if (!existTeacher) {
+            throw new NotFoundException("Teacher not found");
+        }
+
+        try {
+            await this.prisma.teacher.delete({
+                where: { id }
+            });
+        } catch (error) {
+            throw new ConflictException("Cannot delete teacher, it is used in other records.");
+        }
+
+        return {
+            success: true,
+            message: "Teacher deleted"
+        };
     }
 }

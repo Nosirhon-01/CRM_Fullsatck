@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { TeachersService } from './teachers.service';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
@@ -60,5 +60,15 @@ export class TeachersController {
             @UploadedFile() file: Express.Multer.File
         ) {
             return this.teacherService.createTeacher(payload, file.filename)
+        }
+
+        @ApiOperation({
+            summary: `${Role.SUPERADMIN}, ${Role.ADMIN}`
+        })
+        @UseGuards(AuthGuard, RolesGuard)
+        @Roles(Role.SUPERADMIN, Role.ADMIN)
+        @Delete(':id')
+        deleteTeacher(@Param('id', ParseIntPipe) id: number) {
+            return this.teacherService.deleteTeacher(id);
         }
 }
