@@ -11,6 +11,10 @@ export class CreateLessonDto {
     @IsString()
     topic : string
 
+    @ApiProperty()
+    @IsString()
+    lesson_date: string
+
     @ApiPropertyOptional()
     @IsOptional()
     @IsString()

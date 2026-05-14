@@ -1,5 +1,5 @@
 import { ApiProperty } from "@nestjs/swagger"
-import { IsDateString, IsEmail, IsMobilePhone, IsString } from "class-validator"
+import { IsDateString, IsEmail, IsMobilePhone, IsOptional, IsString } from "class-validator"
 
 
 export class CreateTeacherDto {
@@ -27,4 +27,7 @@ export class CreateTeacherDto {
     @IsString()
     address: string
 
+    @ApiProperty({ required: false })
+    @IsOptional()
+    group_id?: number
 }

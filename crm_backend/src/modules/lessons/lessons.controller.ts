@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Post, Req, UseGuards } from '@nestjs/common';
+import type { Request } from 'express';
 import { LessonsService } from './lessons.service';
 import { CreateLessonDto } from './dto/create.lesson.dto';
 import { Roles } from 'src/common/decorators/role';
@@ -23,6 +24,18 @@ export class LessonsController {
         @Req() req : Request
     ){
         return this.lessonService.getMyGroupLessons(groupId,req['user'])
+    }
+
+    @ApiOperation({
+        summary:`${Role.ADMIN}, ${Role.TEACHER}, ${Role.SUPERADMIN}`
+    })
+    @UseGuards(AuthGuard,RolesGuard)
+    @Roles(Role.ADMIN, Role.TEACHER, Role.SUPERADMIN)
+    @Get("group/:groupId")
+    getGroupLessons(
+        @Param("groupId", ParseIntPipe) groupId : number
+    ){
+        return this.lessonService.getGroupLessons(groupId)
     }
 
 

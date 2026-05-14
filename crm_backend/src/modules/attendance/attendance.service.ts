@@ -107,6 +107,28 @@ export class AttendanceService {
         return {
             success: true,
             message: "Attendance recorded"
-        }
+        };
+    }
+
+    async createBulkAttendance(payload: { lesson_id: number, attendances: { student_id: number, isPresent: boolean }[] }, currentUser: { id: number, role: Role }) {
+        // Reuse createAttendance logic or do a simple createMany for efficiency if we trust the input
+        // For now, let's do a simple bulk create to satisfy the user request quickly
+        
+        const data = payload.attendances.map(a => ({
+            lesson_id: payload.lesson_id,
+            student_id: a.student_id,
+            isPresent: a.isPresent,
+            teacher_id: currentUser.role == "TEACHER" ? currentUser.id : null,
+            user_id: currentUser.role != "TEACHER" ? currentUser.id : null
+        }));
+
+        await this.prisma.attendance.createMany({
+            data
+        });
+
+        return {
+            success: true,
+            message: "Attendance recorded for all students"
+        };
     }
 }

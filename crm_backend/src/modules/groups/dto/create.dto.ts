@@ -40,5 +40,10 @@ export class CreateGroupDto {
     @ApiProperty()
     @IsNumber()
     max_student: number
+
+    @ApiProperty({ type: [Number], required: false })
+    @IsOptional()
+    @IsNumber({}, { each: true })
+    student_ids?: number[];
 }
 

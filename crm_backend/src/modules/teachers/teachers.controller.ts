@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, UploadedFile, UseGuards, UseInterceptors, Patch } from '@nestjs/common';
 import { TeachersService } from './teachers.service';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
@@ -8,6 +8,7 @@ import { Roles } from 'src/common/decorators/role';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { CreateTeacherDto } from './dto/create.dto';
+import { UpdateTeacherDto } from './dto/update.dto';
 
 @ApiBearerAuth()
 @Controller('teachers')
@@ -60,6 +61,45 @@ export class TeachersController {
             @UploadedFile() file: Express.Multer.File
         ) {
             return this.teacherService.createTeacher(payload, file.filename)
+        }
+
+        @ApiOperation({
+            summary: `${Role.SUPERADMIN}, ${Role.ADMIN}`,
+            description: "Updates teacher information"
+        })
+        @UseGuards(AuthGuard, RolesGuard)
+        @Roles(Role.SUPERADMIN, Role.ADMIN)
+        @ApiConsumes("multipart/form-data")
+        @ApiBody({
+            schema: {
+                type: 'object',
+                properties: {
+                    first_name: { type: 'string' },
+                    last_name: { type: 'string' },
+                    email: { type: 'string' },
+                    password: { type: 'string' },
+                    phone: { type: 'string' },
+                    photo: { type: 'string', format: 'binary' },
+                    address: { type: "string" },
+                }
+            }
+        })
+        @UseInterceptors(FileInterceptor("photo", {
+            storage: diskStorage({
+                destination: "./src/uploads",
+                filename: (req, file, cb) => {
+                    const filename = Date.now() + "." + file.mimetype.split("/")[1]
+                    cb(null, filename)
+                }
+            })
+        }))
+        @Patch(':id')
+        updateTeacher(
+            @Param('id', ParseIntPipe) id: number,
+            @Body() payload: UpdateTeacherDto,
+            @UploadedFile() file: Express.Multer.File
+        ) {
+            return this.teacherService.updateTeacher(id, payload, file?.filename)
         }
 
         @ApiOperation({

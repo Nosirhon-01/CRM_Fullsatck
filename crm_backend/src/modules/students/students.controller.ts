@@ -1,4 +1,4 @@
-import { Body, Controller, Get, ParseIntPipe, Post, Query, Req, UnsupportedMediaTypeException, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, ParseIntPipe, Post, Query, Req, UnsupportedMediaTypeException, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { Role, StudentStatus } from '@prisma/client';
 import { StudentsService } from './students.service';
 import { AuthGuard } from 'src/common/guards/jwt-auth.guard';
@@ -19,10 +19,18 @@ export class StudentsController {
         summary: `${Role.STUDENT}`,
     })
     @UseGuards(AuthGuard, RolesGuard)
-    @Roles(Role.STUDENT)
+    @Roles(Role.STUDENT, Role.ADMIN, Role.SUPERADMIN)
     @Get("my/groups")
     getMyGroups(@Req() req:  Request){
         return this.studentService.getMyGroups(req['user'])
+    }
+    
+    @ApiOperation({ summary: 'Get all students without pagination' })
+    @UseGuards(AuthGuard, RolesGuard)
+    @Roles(Role.SUPERADMIN, Role.ADMIN)
+    @Get("all")
+    getAll() {
+        return this.studentService.getAll()
     }
 
     @ApiOperation({
@@ -83,5 +91,45 @@ export class StudentsController {
         @UploadedFile() file?: Express.Multer.File
     ) {
         return this.studentService.createStudent(payload, file?.filename)
+    }
+
+    @ApiOperation({ summary: 'Update student' })
+    @UseGuards(AuthGuard, RolesGuard)
+    @Roles(Role.SUPERADMIN, Role.ADMIN)
+    @Patch(':id')
+    @UseInterceptors(FileInterceptor("photo", {
+        storage: diskStorage({
+            destination: "./src/uploads",
+            filename: (req, file, cb) => {
+                const filename = Date.now() + "." + file.mimetype.split("/")[1]
+                cb(null, filename)
+            }
+        })
+    }))
+    updateStudent(
+        @Param('id', ParseIntPipe) id: number,
+        @Body() payload: any,
+        @UploadedFile() file?: Express.Multer.File
+    ) {
+        return this.studentService.updateStudent(id, payload, file?.filename)
+    }
+
+    @ApiOperation({ summary: 'Delete student (soft)' })
+    @UseGuards(AuthGuard, RolesGuard)
+    @Roles(Role.SUPERADMIN, Role.ADMIN)
+    @Patch(':id/status')
+    deleteStudent(@Param('id', ParseIntPipe) id: number) {
+        return this.studentService.deleteStudent(id)
+    }
+
+    @ApiOperation({ summary: 'Update student coins' })
+    @UseGuards(AuthGuard, RolesGuard)
+    @Roles(Role.SUPERADMIN, Role.ADMIN)
+    @Post(':id/update-coin')
+    updateCoin(
+        @Param('id', ParseIntPipe) id: number,
+        @Body('amount') amount: number
+    ) {
+        return this.studentService.updateCoin(id, +amount)
     }
 }

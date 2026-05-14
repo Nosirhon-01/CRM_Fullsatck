@@ -4,6 +4,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 model User {
@@ -33,7 +34,9 @@ model Student {
   email                  String                  @unique
   birth_date             DateTime
   address                String
+  gender                 Gender?                 @default(male)
   photo                  String?
+  coin                   Int                     @default(0)
   status                 StudentStatus           @default(active)
   created_at             DateTime                @default(now())
   update_at              DateTime                @default(now())
@@ -122,6 +125,7 @@ model Lesson {
   user_id     Int?
   topic       String
   description String?
+  lesson_date DateTime     @default(now())
   status      Status       @default(active)
   created_at  DateTime     @default(now())
   update_at   DateTime     @updatedAt
@@ -170,6 +174,7 @@ model HomeworkAnswerStudent {
   homework_id    Int
   title          String
   file           String?
+  HomeworkStatus HomeworkStatus   @default(PENDING)
   created_at     DateTime         @default(now())
   update_at      DateTime         @updatedAt
   homework       Homework         @relation(fields: [homework_id], references: [id])
@@ -228,4 +233,15 @@ enum GroupStatus {
   active
   completed
   unactivated
+}
+
+enum Gender {
+  male
+  female
+}
+
+enum HomeworkStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
 }

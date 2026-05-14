@@ -7,6 +7,26 @@ import { Role, Status } from '@prisma/client';
 export class LessonsService {
     constructor(private prisma: PrismaService) { }
 
+    async getGroupLessons(groupId: number) {
+        const lessons = await this.prisma.lesson.findMany({
+            where: { 
+                group_id: groupId,
+                status: Status.active
+            },
+            include: {
+                attendances: true
+            },
+            orderBy: {
+                created_at: 'desc'
+            }
+        });
+
+        return {
+            success: true,
+            data: lessons
+        };
+    }
+
     async getMyGroupLessons(groupId : number, currentUser : { id : number }){
         const existGroup = await this.prisma.group.findFirst({
             where:{
@@ -77,9 +97,13 @@ export class LessonsService {
             throw new ForbiddenException("Bu seni guruhing emas")
         }
 
-        await this.prisma.lesson.create({
+        const lesson = await this.prisma.lesson.create({
             data: {
-                ...payload,
+                group_id: payload.group_id,
+                topic: payload.topic,
+                description: payload.description,
+                // @ts-ignore
+                lesson_date: new Date(payload.lesson_date),
                 teacher_id: currentUser.role == "TEACHER" ? currentUser.id : null,
                 user_id: currentUser.role != "TEACHER" ? currentUser.id : null
             }
@@ -87,7 +111,8 @@ export class LessonsService {
 
         return {
             success: true,
-            message: "Lesson created"
+            message: "Lesson created",
+            data: lesson
         }
     }
 }

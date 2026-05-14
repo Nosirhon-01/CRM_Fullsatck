@@ -1,5 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger"
-import { IsDateString, IsEmail, IsMobilePhone, IsString } from "class-validator"
+import { IsDateString, IsEmail, IsEnum, IsMobilePhone, IsOptional, IsString } from "class-validator"
+import { Gender } from "@prisma/client"
 
 
 export class CreateStudentDto {
@@ -30,4 +31,13 @@ export class CreateStudentDto {
     @ApiProperty()
     @IsString()
     address: string
+
+    @ApiProperty({ enum: Gender, required: false })
+    @IsOptional()
+    @IsEnum(Gender)
+    gender?: Gender
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    group_id?: number
 }
