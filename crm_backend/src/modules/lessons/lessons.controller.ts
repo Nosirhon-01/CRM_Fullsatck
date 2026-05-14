@@ -1,7 +1,8 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { LessonsService } from './lessons.service';
 import { CreateLessonDto } from './dto/create.lesson.dto';
+import { UpdateLessonDto } from './dto/update.lesson.dto';
 import { Roles } from 'src/common/decorators/role';
 import { Role } from '@prisma/client';
 import { AuthGuard } from 'src/common/guards/jwt-auth.guard';
@@ -60,5 +61,32 @@ export class LessonsController {
         @Req() req : Request
     ){
         return this.lessonService.createLesson(payload,req['user'])
+    }
+
+    @ApiOperation({
+        summary:`${Role.ADMIN}, ${Role.TEACHER}`
+    })
+    @UseGuards(AuthGuard,RolesGuard)
+    @Roles(Role.ADMIN,Role.TEACHER,Role.SUPERADMIN)
+    @Patch(":id")
+    updateLesson(
+        @Param("id", ParseIntPipe) id: number,
+        @Body() payload: UpdateLessonDto,
+        @Req() req: Request
+    ){
+        return this.lessonService.updateLesson(id,payload,req['user'])
+    }
+
+    @ApiOperation({
+        summary:`${Role.ADMIN}, ${Role.TEACHER}`
+    })
+    @UseGuards(AuthGuard,RolesGuard)
+    @Roles(Role.ADMIN,Role.TEACHER,Role.SUPERADMIN)
+    @Delete(":id")
+    deleteLesson(
+        @Param("id", ParseIntPipe) id: number,
+        @Req() req: Request
+    ){
+        return this.lessonService.deleteLesson(id,req['user'])
     }
 }

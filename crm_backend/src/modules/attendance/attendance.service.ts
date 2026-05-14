@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Role, Status, WeekDay } from '@prisma/client';
 import { PrismaService } from 'src/core/database/prisma.service';
 import { CreateAttendanceDto } from './dto/create.dto';
@@ -6,6 +6,16 @@ import { CreateAttendanceDto } from './dto/create.dto';
 @Injectable()
 export class AttendanceService {
     constructor(private prisma: PrismaService) { }
+
+    private getDayRange(date: Date) {
+        const start = new Date(date);
+        start.setHours(0, 0, 0, 0);
+
+        const end = new Date(start);
+        end.setDate(end.getDate() + 1);
+
+        return { start, end };
+    }
 
     async getAllAttendance(){
         const attendances = await this.prisma.attendance.findMany()
@@ -111,8 +121,64 @@ export class AttendanceService {
     }
 
     async createBulkAttendance(payload: { lesson_id: number, attendances: { student_id: number, isPresent: boolean }[] }, currentUser: { id: number, role: Role }) {
-        // Reuse createAttendance logic or do a simple createMany for efficiency if we trust the input
-        // For now, let's do a simple bulk create to satisfy the user request quickly
+        const lesson = await this.prisma.lesson.findUnique({
+            where: {
+                id: payload.lesson_id
+            },
+            select: {
+                id: true,
+                group_id: true,
+                lesson_date: true,
+                groups: {
+                    select: {
+                        teacher_id: true
+                    }
+                },
+                attendances: {
+                    select: {
+                        id: true
+                    },
+                    take: 1
+                }
+            }
+        })
+
+        if (!lesson) {
+            throw new NotFoundException("Dars topilmadi")
+        }
+
+        if (currentUser.role == Role.TEACHER && lesson.groups.teacher_id != currentUser.id) {
+            throw new ForbiddenException("Bu seni guruhing emas")
+        }
+
+        if (lesson.attendances.length) {
+            throw new BadRequestException("Bu dars uchun davomat allaqachon saqlangan")
+        }
+
+        const { start, end } = this.getDayRange(lesson.lesson_date);
+        const alreadySavedLesson = await this.prisma.lesson.findFirst({
+            where: {
+                group_id: lesson.group_id,
+                status: Status.active,
+                lesson_date: {
+                    gte: start,
+                    lt: end
+                },
+                attendances: {
+                    some: {}
+                },
+                NOT: {
+                    id: lesson.id
+                }
+            },
+            select: {
+                id: true
+            }
+        })
+
+        if (alreadySavedLesson) {
+            throw new BadRequestException("Bu sana uchun davomat allaqachon saqlangan")
+        }
         
         const data = payload.attendances.map(a => ({
             lesson_id: payload.lesson_id,
