@@ -149,7 +149,7 @@ export class StudentsService {
 
         if(existStudent){
 
-            throw new ConflictException()
+            throw new ConflictException("Telefon yoki email oldin ro'yxatdan o'tgan")
         }
 
         const hashPass = await bcrypt.hash(payload.password,10)

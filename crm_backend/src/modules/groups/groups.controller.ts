@@ -69,6 +69,17 @@ export class GroupsController {
     @ApiOperation({ summary: `${Role.SUPERADMIN}, ${Role.ADMIN}` })
     @UseGuards(AuthGuard, RolesGuard)
     @Roles(Role.SUPERADMIN, Role.ADMIN)
+    @Patch(':id')
+    updateGroup(
+        @Param('id', ParseIntPipe) id: number,
+        @Body() payload: CreateGroupDto
+    ) {
+        return this.groupService.updateGroup(id, payload)
+    }
+
+    @ApiOperation({ summary: `${Role.SUPERADMIN}, ${Role.ADMIN}` })
+    @UseGuards(AuthGuard, RolesGuard)
+    @Roles(Role.SUPERADMIN, Role.ADMIN)
     @Patch(':id/deactivate')
     deleteGroup(@Param('id', ParseIntPipe) id: number) {
         return this.groupService.deleteGroup(id)
